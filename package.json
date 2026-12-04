@@ -1,0 +1,40 @@
+{
+  "name": "message-timestamps",
+  "version": "0.1.0",
+  "description": "OpenCode plugin: per-message send/reply timestamps for the TUI and Desktop, plus a fixed running banner.",
+  "license": "MIT",
+  "author": "xiaohui",
+  "type": "module",
+  "exports": {
+    "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.0",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "^2.11.0"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "timestamps",
+    "tui",
+    "desktop"
+  ]
+}
