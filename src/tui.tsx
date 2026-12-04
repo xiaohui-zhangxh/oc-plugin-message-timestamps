@@ -51,7 +51,7 @@ const EVENTS = [
 ]
 
 export default Plugin.define({
-  id: "message-timestamps",
+  id: "message-timestamps.tui",
   setup(ctx) {
     const [revision, setRevision] = createSignal(0)
     const stops: Array<() => void> = []

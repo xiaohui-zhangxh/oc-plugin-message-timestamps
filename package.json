@@ -1,11 +1,21 @@
 {
-  "name": "message-timestamps",
+  "name": "oc-plugin-message-timestamps",
   "version": "0.1.0",
-  "description": "OpenCode plugin: per-message send/reply timestamps for the TUI and Desktop, plus a fixed running banner.",
+  "private": true,
+  "description": "OpenCode plugin: send/reply timestamps for the TUI and Desktop, plus a fixed running banner.",
   "license": "MIT",
-  "author": "xiaohui",
+  "author": "xiaohui-zhangxh",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaohui-zhangxh/oc-plugin-message-timestamps.git"
+  },
+  "homepage": "https://github.com/xiaohui-zhangxh/oc-plugin-message-timestamps#readme",
+  "bugs": {
+    "url": "https://github.com/xiaohui-zhangxh/oc-plugin-message-timestamps/issues"
+  },
   "exports": {
+    ".": "./src/index.ts",
     "./tui": "./src/tui.tsx",
     "./gui-experimental": "./dist/gui-experimental.cjs"
   },

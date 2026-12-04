@@ -1,5 +1,7 @@
 # message-timestamps
 
+Package and repository: `oc-plugin-message-timestamps` (following the `oc-plugin-*` convention). Plugin id: `message-timestamps`.
+
 Send and reply timestamps for [OpenCode](https://opencode.ai) sessions.
 
 - **Desktop**: `发 HH:MM:SS` under each user prompt, `回 HH:MM:SS` at the end of each reply, and a fixed one-line bar at the top of the transcript while the reply is producing text:
@@ -11,7 +13,7 @@ The timestamps come from `message.time.created` and `message.time.completed`. No
 ## Install from source
 
 ```sh
-git clone https://github.com/xiaohui-zhangxh/opencode-message-timestamps.git \
+git clone https://github.com/xiaohui-zhangxh/oc-plugin-message-timestamps.git \
   ~/.config/opencode/plugins/message-timestamps
 ```
 
@@ -74,6 +76,7 @@ This keeps the overhead small:
 ## Development
 
 ```text
+src/index.ts             Server part: stable plugin id
 src/tui.tsx              TUI plugin part
 src/gui.tsx              Desktop plugin part (plain TS, no JSX)
 dist/gui-experimental.cjs  Built desktop bundle
