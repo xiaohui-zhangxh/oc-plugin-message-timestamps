@@ -1,6 +1,6 @@
 {
   "name": "oc-plugin-message-timestamps",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "OpenCode plugin: send/reply timestamps for the TUI and Desktop sessions",
   "license": "MIT",
