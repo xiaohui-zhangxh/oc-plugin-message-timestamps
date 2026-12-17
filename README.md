@@ -4,8 +4,7 @@ Package and repository: `oc-plugin-message-timestamps` (following the `oc-plugin
 
 Send and reply timestamps for [OpenCode](https://opencode.ai) sessions.
 
-- **Desktop**: `发 HH:MM:SS` under each user prompt, `回 HH:MM:SS` at the end of each reply, and a fixed one-line bar at the top of the transcript while the reply is producing text:
-  `发 10:43:29 · 回 生成中… · 问：<first 160 chars of the prompt>`
+- **Desktop** (OpenCode Desktop 2.6.0+, Psychoscript GUI): under each assistant turn it shows `发 HH:MM:SS · 回 HH:MM:SS`, or `发 HH:MM:SS · 回 生成中…` while that turn runs. While a session is running, the session header shows the live clock `发 HH:MM:SS · 回 生成中… · 问：<first 160 chars of the prompt>`.
 - **TUI**: a session line above the composer: `发 10:43:29 · 回 10:48:02`, or `回 生成中…` while the session runs.
 
 The timestamps come from `message.time.created` and `message.time.completed`. Nothing is added to the model context and no polling or background network calls are used.
@@ -14,15 +13,8 @@ The timestamps come from `message.time.created` and `message.time.completed`. No
 
 ```sh
 git clone https://github.com/xiaohui-zhangxh/oc-plugin-message-timestamps.git \
-  ~/.config/opencode/plugins/message-timestamps
-```
-
-The repository ships the built desktop bundle in `dist/gui-experimental.cjs`. Rebuild it only after changing `src/gui.tsx`:
-
-```sh
-cd ~/.config/opencode/plugins/message-timestamps
-npm install
-npm run build
+  ~/Codes/oc-plugin-message-timestamps
+ln -sfn ~/Codes/oc-plugin-message-timestamps ~/.config/opencode/plugins/message-timestamps
 ```
 
 Add the plugin to `~/.config/opencode/opencode.json`:
@@ -33,7 +25,7 @@ Add the plugin to `~/.config/opencode/opencode.json`:
 }
 ```
 
-Then reload OpenCode. The TUI reloads with `/reload`; the Desktop app reloads plugins from its server. If the Desktop app still shows the old version, restart the app once.
+Then reload OpenCode. The TUI reloads with `/reload`; the Desktop app reloads plugins from its server. The first time the Desktop app loads or trusts this plugin, confirm the plugin trust dialog with "启用" (the plugin requests no privileged capabilities).
 
 ## What it shows
 
@@ -41,11 +33,10 @@ Then reload OpenCode. The TUI reloads with `/reload`; the Desktop app reloads pl
 
 | Where | Message |
 | --- | --- |
-| Under each user prompt | `发 10:43:29` |
-| At the end of each reply | `回 10:48:02` (or `回 生成中…` while the last step runs) |
-| Fixed bar at the top of the transcript | `发 10:43:29 · 回 生成中… · 问：…` |
+| At the end of each assistant turn | `发 10:43:29 · 回 10:48:02` (or `发 10:43:29 · 回 生成中…` while the turn runs) |
+| Session header while running | `发 10:43:29 · 回 生成中… · 问：…` |
 
-The top bar appears when the assistant has started a text part and is still running. It disappears when the reply completes, leaving the static reply time at the end of the response.
+The per-turn line is rendered in the `session.message.footer` slot. The running banner is rendered in the `session.header` slot and shrinks to `发 … · 回 生成中…` when the header is compact. Once a reply finishes, the banner disappears and the turn footer keeps the final send/reply times.
 
 ### TUI
 
@@ -59,35 +50,35 @@ When the session is waiting for the first assistant step it shows `运行中` in
 
 ## How it works
 
-OpenCode v2 does not expose a transcript-level slot for plugins yet (upstream issue [#49742](https://github.com/anomalyco/opencode/issues/49742), PR [#62156](https://github.com/anomalyco/opencode/pull/62156)). The TUI part therefore renders the session-level clock in `session.composer.top`. The desktop part finds the mounted timeline rows and injects small timestamp nodes; it observes only `data-message-id`, `data-timeline-part-id`, and session-header changes, and it only touches rows mounted by the virtualizer.
+The desktop GUI is a Psychoscript plugin: `plugin.toml` + `gui/init.js` + `locales/*.json`. It uses the supported `session.message.footer` and `session.header` slots. For each assistant turn it reads the session message endpoint through `Server.Resource`, keyed on the session's `messagesVersion`, so a completed turn refreshes to its exact `time.completed`. It pages newest-first up to 10 pages of 100 messages to find older visible turns, and falls back to `Timeline.Turns` when a turn is beyond that window.
 
-This keeps the overhead small:
+The legacy Electron GUI source (`src/gui.tsx`, `dist/gui-experimental.cjs`, `vite.config.ts`) is kept for reference but is no longer loaded by current OpenCode Desktop.
 
-- No polling, no timers in the desktop part, no model context changes.
-- Desktop DOM work is coalesced to one `requestAnimationFrame` and skipped when the timestamp state did not change. A measured run on OpenCode 2.4.4 during streaming was around 0.5 ms per state rebuild and 0.1 ms per decoration.
-- TUI updates are throttled to 100 ms with a trailing update.
+The TUI part renders the session-level clock in `session.composer.top`. TUI updates are throttled to 100 ms with a trailing update.
 
 ## Limitations
 
-- Desktop timestamps are DOM injection, not a stable plugin API. An OpenCode UI change can break them; the plugin fails quietly and leaves the timeline untouched. It was tested with OpenCode 2.4.4.
+- Psychoscript GUI has no footer slot for user messages, so the old `发 …` line under each user prompt is now grouped with the reply line at the end of the assistant turn (`发 … · 回 …`). Older user prompts beyond the turn footer are not individually labelled.
+- The header running banner shows the prompt preview truncated to the header's available width (and drops the preview in compact headers).
+- Turns older than the fetched 1000-message window fall back to the turn start timestamp from `Timeline.Turns` instead of the exact completed time.
 - The TUI part is session-level only. Per-message timestamps require the host to add a transcript slot; use `session.message.footer` when it lands upstream.
-- The top bar is a thin strip inside the existing session header. It does not add a row to the transcript.
 
 ## Development
 
 ```text
-src/index.ts             Server part: stable plugin id
-src/tui.tsx              TUI plugin part
-src/gui.tsx              Desktop plugin part (plain TS, no JSX)
-dist/gui-experimental.cjs  Built desktop bundle
-vite.config.ts           Desktop bundle build
+plugin.toml                Psychoscript GUI manifest (entry: gui/init.js)
+gui/init.js                Desktop GUI slots (session.message.footer, session.header)
+locales/{en,zh}.json       GUI strings
+index.ts                   Local plugin server entry (re-exports src/index.ts)
+tui.tsx                    Local plugin TUI entry (re-exports src/tui.tsx)
+src/index.ts               Server part: stable plugin id
+src/tui.tsx                TUI plugin part
+src/gui.tsx                Legacy Desktop GUI source (not loaded)
+dist/gui-experimental.cjs  Legacy Desktop bundle (not loaded)
+vite.config.ts             Legacy Desktop bundle build
 ```
 
-```sh
-npm install
-npm run build   # writes dist/gui-experimental.cjs
-npm run dev     # watch mode
-```
+The Psychoscript GUI loads directly from `plugin.toml` and needs no build step. `npm run build` only rebuilds the legacy bundle.
 
 ## License
 

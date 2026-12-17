@@ -1,0 +1,6 @@
+id = "message-timestamps"
+name = "Message Timestamps"
+version = "0.1.0"
+contract = "1.21"
+description = "Send/reply timestamps for session turns and a running clock in the session header"
+entry = "gui/init.js"
